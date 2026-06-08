@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: BIZInsight
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  datasource: # DB ??
+    url: ${DB_URL}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 10
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      connection-timeout: 30000
+      keepalive-time: 30000
+
+  jpa: # JPA
+    hibernate:
+      ddl-auto: update
+    show-sql: false  # SQL ?? ??
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  data:
+    redis: # Redis ??
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      password: ${REDIS_PASSWORD}
+
+naver:
+  client-id: ${NAVER_CLIENT_ID}
+  client-secret: ${NAVER_CLIENT_SECRET}
+
+dart:
+  api-key: ${DART_API_KEY}
+
+gms:
+  api-key: ${GPT_API_KEY}
+  base-url: https://gms.ssafy.io/gmsapi/api.openai.com/v1
+  model: gpt-4o
+
+stock:
+  base-url: https://openapi.koreainvestment.com:9443
+  grant-type: client_credentials
+  cust-type: P
+  app-key: ${STOCK_APP_KEY}
+  app-secret: ${STOCK_APP_SECRET}
+
+csv-data:
+  krx-dir: /app/data/krx
+
+ai:
+  cache:
+    ttl-seconds: 604800

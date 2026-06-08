@@ -1,0 +1,82 @@
+stages: [build_image, deploy]
+
+default:
+  tags:
+    - bizinsight
+  image: docker:25.0
+  before_script:
+    - unset DOCKER_CERT_PATH || true
+    - docker info | sed -n '1,20p'
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+
+variables:
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
+  DOCKER_HOST: unix:///var/run/docker.sock
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+
+build_backend_image:
+  stage: build_image
+  script:
+    - IMAGE_REPO_LOWER=$(echo "local/${CI_PROJECT_PATH}/backend" | tr '[:upper:]' '[:lower:]' | tr '/' '-')
+    - IMAGE_FULL="$IMAGE_REPO_LOWER:latest"
+    - echo "BACKEND_IMAGE_FULL=$IMAGE_FULL"
+    - printf "BACKEND_IMAGE=%s\n" "$IMAGE_FULL" > backend-build.env
+    - docker build -t "$IMAGE_FULL" -t "$IMAGE_REPO_LOWER:$IMAGE_TAG" ./backend/BIZInsight
+  artifacts:
+    reports:
+      dotenv: backend-build.env
+  rules:
+    - changes:
+        - backend/**/*
+
+deploy_backend_prod:
+  stage: deploy
+  needs: ["build_backend_image"]
+  script:
+    - docker compose version
+    - if [ -n "$ENV_FILE" ]; then cp "$ENV_FILE" .env; else echo "ENV_FILE not set"; fi
+    - docker network create bizinsight_net || true
+    - docker compose up -d --no-deps --force-recreate backend
+    - docker images --format "{{.Repository}}:{{.Tag}}" | grep "^local/" | grep -v ":latest" | xargs -r docker rmi -f || true
+    - docker image prune -f
+  rules:
+    - changes:
+        - backend/**/*
+  environment:
+    name: production
+
+build_frontend_image:
+  stage: build_image
+  script:
+    - if [ -n "$ENV_FILE" ]; then cp "$ENV_FILE" ./frontend/.env; else echo "ENV_FILE not set"; fi
+    - IMAGE_REPO_LOWER=$(echo "local/${CI_PROJECT_PATH}/frontend" | tr '[:upper:]' '[:lower:]' | tr '/' '-')
+    - IMAGE_FULL="$IMAGE_REPO_LOWER:latest"
+    - echo "FRONTEND_IMAGE_FULL=$IMAGE_FULL"
+    - printf "FRONTEND_IMAGE=%s\n" "$IMAGE_FULL" > frontend-build.env
+    - docker build -t "$IMAGE_FULL" -t "$IMAGE_REPO_LOWER:$IMAGE_TAG" ./frontend
+  artifacts:
+    reports:
+      dotenv: frontend-build.env
+  rules:
+    - changes:
+        - frontend/**/*
+
+deploy_frontend_prod:
+  stage: deploy
+  needs: ["build_frontend_image"]
+  script:
+    - docker compose version
+    - if [ -n "$ENV_FILE" ]; then cp "$ENV_FILE" .env; else echo "ENV_FILE not set"; fi
+    - docker network create bizinsight_net || true
+    - docker compose up -d --no-deps --force-recreate frontend
+    - docker images --format "{{.Repository}}:{{.Tag}}" | grep "^local/" | grep -v ":latest" | xargs -r docker rmi -f || true
+    - docker image prune -f
+  rules:
+    - changes:
+        - frontend/**/*
+  environment:
+    name: production

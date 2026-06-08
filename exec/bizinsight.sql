@@ -1,0 +1,6 @@
+CREATE DATABASE bizinsight;
+
+CREATE SCHEMA  ai;
+CREATE SCHEMA  company;
+CREATE SCHEMA  news;
+CREATE SCHEMA  stock;

@@ -1,0 +1,22 @@
+# 빌드/캐시 폴더 제외
+.gradle/
+build/
+out/
+target/
+
+# 단, 빌드 산출물 jar만 포함
+!build/libs/*.jar
+
+# IDE / VCS 관련
+.gitignore
+.gitattributes
+
+# 로그, 임시파일
+*.log
+*.tmp
+
+# Docker 설정은 반드시 포함 (빌드 필요)
+!Dockerfile*
+
+# Maven wrapper (혹시 있을 경우)
+!.mvn/wrapper/maven-wrapper.jar
